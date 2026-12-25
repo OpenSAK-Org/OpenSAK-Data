@@ -1,0 +1,5 @@
+# The OpenSAK branch or commit whose tools/boundaries/pack_format.py checks the
+# contributed boundary data. The first line without "#" is used. Pin it to a
+# commit once OpenSAK-Org/OpenSAK#1506 and #1509 are merged, and then change it
+# deliberately when the format changes in OpenSAK.
+beta

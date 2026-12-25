@@ -1,0 +1,97 @@
+# Checks the contributed boundary data in reverse-geocoding/sources on every
+# pull request.
+#
+# The check is OpenSAK's own validator (tools/boundaries/pack_format.py), so
+# the pull request, the dataset build and a contributor's own computer all
+# apply the same rules. It is fetched at the ref in .github/opensak-ref, which
+# is read from main, so a data pull request can't choose the rules it is
+# checked against. The contributed files are only read as data.
+#
+# Runs on every pull request, also without data changes: a check that is
+# skipped by a path filter would block merging once it is a required check.
+
+name: Check
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  SOURCES: reverse-geocoding/sources
+  OPENSAK_REPO: https://github.com/OpenSAK-Org/OpenSAK
+
+jobs:
+  check-sources:
+    name: Check boundary data
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The validator ignores other files, so a zip or shapefile would go unnoticed.
+      - name: Check file types
+        id: files
+        run: |
+          if [ ! -d "$SOURCES" ]; then
+            echo "No $SOURCES folder."
+            exit 0
+          fi
+          other=$(find "$SOURCES" \( -type f -o -type l \) \
+            ! \( -type f \( -name '*.geojson' -o -name '*.txt' -o -name '*.md' \) \) | sort)
+          if [ -n "$other" ]; then
+            echo "::error::Only .geojson, .txt and .md files are allowed in $SOURCES (see the log)"
+            echo "$other"
+            exit 1
+          fi
+          count=$(find "$SOURCES" -type f \( -name '*.geojson' -o -name '*.txt' \) | wc -l)
+          echo "$count boundary file(s)"
+          if [ "$count" -gt 0 ]; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/setup-python@v7
+        if: steps.files.outputs.found == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Get the validator from OpenSAK
+        if: steps.files.outputs.found == 'true'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          pip install "shapely>=2.0,<3"  # as pinned in OpenSAK's pyproject.toml
+          ref=$( (git show "$BASE:.github/opensak-ref" 2>/dev/null || cat .github/opensak-ref) \
+            | grep -v '^#' | head -n 1 | tr -d '[:space:]')
+          src="$RUNNER_TEMP/opensak"
+          git init -q "$src"
+          git -C "$src" remote add origin "$OPENSAK_REPO"
+          git -C "$src" sparse-checkout set --no-cone /src/opensak/ /tools/boundaries/
+          git -C "$src" fetch -q --depth 1 --filter=blob:none origin "$ref"
+          git -C "$src" checkout -q FETCH_HEAD
+          echo "OpenSAK $ref: $(git -C "$src" rev-parse HEAD)"
+          if [ ! -f "$src/tools/boundaries/pack_format.py" ]; then
+            echo "::error::OpenSAK $ref has no validator — not a problem with the data; see .github/opensak-ref"
+            exit 1
+          fi
+
+      - name: Check boundary data
+        if: steps.files.outputs.found == 'true'
+        env:
+          PYTHONPATH: ${{ runner.temp }}/opensak/src
+        run: |
+          set -o pipefail
+          python "$RUNNER_TEMP/opensak/tools/boundaries/pack_format.py" "$SOURCES" \
+            | tee "$RUNNER_TEMP/result.txt" || failed=1
+          { echo '```'; head -c 60000 "$RUNNER_TEMP/result.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "${failed:-}" ]; then
+            echo "::error::The boundary data has errors (see the log and CONTRIBUTING.md)"
+            exit 1
+          fi
