@@ -2,9 +2,9 @@
 
 Data repository for [OpenSAK](https://github.com/OpenSAK-Org/opensak) —
 hosts datasets the app consumes via GitHub Releases. **No application
-code lives here**, and (aside from README/LICENSE/attribution files) no
-data files are committed to the repository itself — everything ships as
-flat [Release assets](https://github.com/OpenSAK-Org/OpenSAK-Data/releases).
+code lives here**. The finished datasets ship as flat
+[Release assets](https://github.com/OpenSAK-Org/OpenSAK-Data/releases); only
+the source files that contributors submit are committed to the repository.
 
 ## Datasets
 
@@ -23,5 +23,7 @@ requirements are documented per dataset (see each dataset's own
 
 ## Issues & contributions
 
-Please use the main repository's issue tracker:
+To submit boundary data for a country, see [CONTRIBUTING.md](./CONTRIBUTING.md).
+
+For issues, please use the main repository's issue tracker:
 [github.com/OpenSAK-Org/opensak/issues](https://github.com/OpenSAK-Org/opensak/issues).
