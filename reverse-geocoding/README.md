@@ -5,9 +5,11 @@ offline, fully local reverse-geocoding engine — resolves a cache's
 coordinates to its country, state/region, and county without any network
 call or third-party API.
 
-**Published via GitHub Releases only — no data files are committed to
-this repository.** The app downloads what it needs directly from
-[Releases](https://github.com/OpenSAK-Org/OpenSAK-Data/releases).
+**The dataset is published via GitHub Releases only.** The app downloads
+what it needs directly from
+[Releases](https://github.com/OpenSAK-Org/OpenSAK-Data/releases). The
+repository itself holds only the source files that contributors submit, in
+[`sources/`](./sources) — see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## What's in a release
 
